@@ -7,3 +7,4 @@
 /run_frozen_video.py -text
 /runs/**/weights/*.release.json -text
 /reports/data-expansion-20261029/recovery/candidate-val/val.thresholds.json -text
+/reports/concrete-crack-localization-refine-20261217/deployment-val/val.thresholds.json -text

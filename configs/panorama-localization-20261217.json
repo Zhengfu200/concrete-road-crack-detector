@@ -1,0 +1,27 @@
+{
+  "created_at": "2026-12-17T14:59:07.198211+00:00",
+  "weights": "runs/concrete-crack-localization-refine-20261217/weights/best_deployment.pt",
+  "thresholds": "reports/concrete-crack-localization-refine-20261217/deployment-val/val.thresholds.json",
+  "confidence": 0.18796934187412262,
+  "nms_iou": 0.3,
+  "imgsz": 960,
+  "device": "0",
+  "tta": null,
+  "files": {
+    "common.py": "a344d9a81e8b69edb05fe13a05c13114a9e2aca68bbe5569e436da82ec62b521",
+    "preprocessing.py": "5fbbc65cf0c645c361b3db4b4b70252efbf67768fac8bf07ca36224528b4aa38",
+    "inference.py": "0a8725d2e2c34dc671e447b9505a8c920dbe7a3d7e6e4719d2f061c6ca806fe6",
+    "run_frozen_video.py": "bf0a52987d653308330383db491a0d6d2cbfc0d96dea267121e8b3b154126269",
+    "runs/concrete-crack-localization-refine-20261217/weights/best_deployment.pt": "5e2fa88a94fa7584768ae8df79be444092ff75aa91e07d9dcc890be5653fb335",
+    "runs/concrete-crack-localization-refine-20261217/weights/best_deployment.release.json": "0ecf9392b0caf75ad35a9c486f18c2c113960a277123f70e0b5de98a9eb7d478",
+    "reports/concrete-crack-localization-refine-20261217/deployment-val/val.thresholds.json": "54b11ead38b33e8fc3efbd4c6e8550f3af498212459b214350df52b098da823c"
+  },
+  "packages": {
+    "torch": "2.12.1+cu130",
+    "ultralytics": "8.4.86",
+    "numpy": "2.5.2",
+    "opencv-python": "4.14.0.94"
+  },
+  "formal_acceptance": false,
+  "notes": "Panorama workbench. Localization fine-tune followed by lower learning rate refinement. Validation precision at recall >= 0.90. Development only."
+}

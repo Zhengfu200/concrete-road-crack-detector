@@ -1,8 +1,8 @@
 # 混凝土道路裂缝检测
 
-基于 YOLOv10s 的单类裂缝检测课程项目。支持本地视频和摄像头推理、红框预览、结果视频保存、标注复核、训练和固定阈值评估。项目另有巡检机器人的概念方案，机器人实物与路径规划实测仍待完成。
+基于 YOLOv10s 的单类裂缝检测课程项目。支持道路视频拼接、长图裂缝标注、本地视频和摄像头推理、训练及评估。项目另有巡检机器人的概念方案，机器人实物与路径规划实测仍待完成。
 
-**当前权重是开发候选。** 在 259 张混合开发图上达到 Precision 85.47%、Recall 90.53%。独立道路精度验收和新版模型的摄像头长期稳定性测试待完成。
+**部署权重处于开发候选阶段。** 长图工作台在 259 张开发图上测得 Precision 92.81%、Recall 91.72%。独立道路长图的精度仍待验证。
 
 ## 克隆与安装
 
@@ -15,6 +15,21 @@ python -m pytest tests -q
 ```
 
 原开发环境是 Windows、Conda、Python 3.12、RTX 5080 Laptop GPU、PyTorch 2.12.1+cu130 和 Ultralytics 8.4.86。安装脚本需要 PATH 上能调用 Conda，使用 CUDA 13.0 对应的 PyTorch wheel，下载 YOLOv10s 初始化权重并执行 GPU 自检。环境依赖见 [requirements.txt](requirements.txt)，[requirements.lock.txt](requirements.lock.txt) 是原环境快照，含 Conda 本地来源条目。对于其他系统或 GPU，按机器环境安装匹配的 PyTorch，仅用 Python 入口，并重新验证推理。Windows 双击脚本默认从用户目录下的 Miniconda 读取环境。
+
+## 路面裂缝长图工作台
+
+在已配置裂缝检测依赖的环境中安装工作台依赖并启动。
+
+```powershell
+python -m pip install -r requirements-workbench.txt
+python -m road_workbench.server
+```
+
+也可以双击 `09_路面裂缝长图.cmd` 启动。新克隆需将项目所有者提供的定位优化版 `best_deployment.pt` 放入 `runs/concrete-crack-localization-refine-20261217/weights/`。部署配置记录了该权重的 SHA-256，仓库包含同目录对应的发布元数据和部署阈值文件。工作台需要支持 CUDA 的 PyTorch 环境运行裂缝模型。 [工作台部署配置](configs/panorama-localization-20261217.json)
+
+- 普通 MP4 使用视觉特征配准。MarsLogger 模式支持录制 ZIP，搭配已验证的内参和相机与 IMU 联合标定 JSON，也可上传棋盘格录制 ZIP 现场标定。 [录制与标定格式](road_panorama/README.md)
+- MarsLogger 正投影集成了 Video-to-Panorama `5b79e8f`。满足可选依赖时用 CUDA 加速特征匹配和渲染，CUDA 不可用时使用 CPU。 [上游版本记录](road_panorama/UPSTREAM.md) · [可选 CUDA 依赖](road_panorama/README.md#可选-gpu-加速)
+- 网站直接在拼接长图上按 960 × 960 像素分块推理，步长为 480 像素。局部放大复检、连通分叉合并和去重之后，导出标注 PNG 及长图像素坐标 JSON。可通过裂缝列表定位候选框，输出保存在 `outputs/road-workbench/`。
 
 ## 检测自己的视频
 
@@ -50,7 +65,7 @@ python train.py --name crack-seg-v10s
 
 默认设置见 [configs/train.yaml](configs/train.yaml)，内容尺寸 960，最多 100 轮、早停 20 轮、batch 4、seed 42。其他实验显式指定数据和独立运行名。历史 V2 及道路扩充数据需要从项目原始来源和复核结果恢复。SDNET2018 采用作者的正常路面类别并筛查，DamSegment 选用裂缝多边形且仅进入训练。来源、许可证、分组局限和筛选过程见 [数据扩充记录](reports/data-expansion-20261029/README.md)。[实验脚本快照](reports/data-expansion-20261029/reproduction) 用于追溯，内含原机器路径及数据前置条件，迁移前先核对。
 
-## 评估与当前结果
+## 固定视频入口的评估结果
 
 部署评估与推理共用 `preprocessing.py`。输入保持比例并填充至 960×960 内容区，四边各加 16 像素后为 992×992。候选关闭翻转集成，预测后 NMS IoU 0.3，裂缝阈值 0.18819282948970795。检测框与标注匹配的评估 IoU 为 0.5。
 
@@ -75,6 +90,7 @@ python evaluate.py --weights runs/crack-seg-v10s/weights/best.pt --data data/pre
 | `train.py`、`training_improvements.py` | 训练、预处理对齐及部署候选选择 |
 | `evaluate.py`、`metrics.py` | 评估、阈值校准及统计 |
 | `detect.py`、`inference.py`、`preprocessing.py` | 本地推理、摄像头、视频和几何变换 |
+| `road_workbench/`、`road_panorama/` | 长图工作台、MarsLogger 标定与正投影 |
 | `prepare_data.py`、`prepare_external.py`、`connected_*.py` | 数据准备和标注复核 |
 | `configs/`、`reports/`、`runs/` | 配置、选录报告、关键训练曲线、候选和烟测权重 |
 | `tests/`、`docs/` | 自动测试、标注规则、操作文档和汇报单页 |

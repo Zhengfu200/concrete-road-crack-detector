@@ -20,7 +20,9 @@ outputs/
 !/runs/concrete-crack-connected-v2-head-20261027/weights/
 !/runs/concrete-crack-road-expanded-20261029/weights/
 !/runs/concrete-crack-road-recovery-20261029/weights/
+!/runs/concrete-crack-localization-refine-20261217/weights/
 /runs/*/weights/*
 !/runs/pipeline-smoke-crack/weights/best.pt
 !/runs/*/weights/best_deployment.pt
+/runs/concrete-crack-localization-refine-20261217/weights/*.pt
 !/runs/*/weights/*.release.json

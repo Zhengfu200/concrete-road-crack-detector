@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>路面裂缝工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="bar-content">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>路面巡检</span><span class="brand-en">ROAD SURVEY</span></div>
+      <span class="local"><i></i> 本机处理</span>
+    </div>
+  </header>
+  <main class="workspace">
+    <div class="page-title">
+      <div>
+        <h1>路面裂缝长图<span class="title-dot" aria-hidden="true">.</span></h1>
+        <p>上传道路视频，生成可查看、可下载的裂缝标注长图。</p>
+      </div>
+      <div class="file-actions" id="file-actions" hidden>
+        <a class="button quiet" id="json-download" download>坐标 JSON</a>
+        <a class="button primary" id="png-download" download><span aria-hidden="true">↓</span> 下载标注 PNG</a>
+      </div>
+    </div>
+    <div class="work-columns">
+      <aside class="controls" aria-label="录制与处理">
+        <section class="panel import">
+          <h2><span class="heading-icon" aria-hidden="true">↗</span>导入录制</h2>
+          <p class="caption">选择适合拍摄方式的输入。</p>
+          <form id="job-form" enctype="multipart/form-data">
+            <fieldset id="job-fields">
+              <legend class="sr-only">录制类型与文件</legend>
+              <div class="segments mode">
+                <label><input type="radio" name="mode" value="video" checked><span>普通 MP4</span></label>
+                <label><input type="radio" name="mode" value="mars"><span>MarsLogger</span></label>
+              </div>
+              <div id="video-fields">
+                <label for="video" class="dropzone" id="dropzone">
+                  <input type="file" id="video" name="video" accept=".mp4,video/mp4" required>
+                  <span class="upload-icon" aria-hidden="true">↑</span>
+                  <strong id="video-label">选择或拖入道路视频</strong>
+                  <span class="drop-meta" id="video-meta">MP4</span>
+                </label>
+                <p class="hint">近地拍摄，保持画面连续和重叠。</p>
+              </div>
+              <div id="mars-fields" hidden>
+                <label class="file-field">路面录制 ZIP
+                  <input type="file" name="recording" accept=".zip" required disabled>
+                </label>
+                <label class="file-field">标定方式
+                  <select name="calibration" id="calibration" disabled>
+                    <option value="files">使用标定文件</option>
+                    <option value="checkerboard">上传棋盘格录制</option>
+                  </select>
+                </label>
+                <div id="calibration-files">
+                  <label class="file-field">相机内参 <input type="file" name="intrinsics" accept=".json" required disabled></label>
+                  <label class="file-field">相机与 IMU 联合标定 <input type="file" name="joint" accept=".json" required disabled></label>
+                </div>
+                <div id="checkerboard-files" hidden>
+                  <label class="file-field">棋盘格录制 ZIP <input type="file" name="checkerboard" accept=".zip" required disabled></label>
+                </div>
+                <p class="hint">使用含原始 MP4 与同步日志的一次完整录制。</p>
+              </div>
+              <button class="button primary generate" type="submit" id="generate">生成裂缝长图 <span aria-hidden="true">→</span></button>
+            </fieldset>
+          </form>
+        </section>
+        <section class="panel steps" id="steps">
+          <h2><span class="heading-icon" aria-hidden="true">◷</span>处理进度</h2>
+          <ol id="stages">
+            <li data-stage="prepare"><i></i><span>检查输入</span></li>
+            <li data-stage="stitch"><i></i><span>拼接路面</span></li>
+            <li data-stage="detect"><i></i><span>分块检测裂缝</span></li>
+            <li data-stage="export"><i></i><span>导出标注长图</span></li>
+          </ol>
+          <progress id="progress" aria-label="当前阶段进度" hidden></progress>
+          <p class="progress-message" id="message" role="status">等待导入录制</p>
+        </section>
+        <section class="panel hits" id="hits" hidden>
+          <div class="section-heading"><h2>裂缝标记</h2><span class="readout" id="hit-count"></span></div>
+          <p class="caption">点击标记跳转到长图位置。</p>
+          <ol id="crack-list"></ol>
+          <p class="hint" id="no-hits" hidden>未检出满足当前阈值的裂缝框。</p>
+        </section>
+      </aside>
+      <section class="panel editor" aria-labelledby="preview-title">
+        <div class="editor-header">
+          <div class="editor-heading"><h2 id="preview-title">长图预览</h2><span id="size" class="readout"></span><span id="source-name" class="readout"></span></div>
+          <div class="toolbar">
+            <div class="segments layers" role="group" aria-label="图层">
+              <button type="button" data-layer="panorama" aria-pressed="false" disabled>原图</button>
+              <button type="button" data-layer="annotated" aria-pressed="true" disabled>裂缝标注</button>
+            </div>
+            <div class="zoom" role="group" aria-label="缩放">
+              <button type="button" id="zoom-out" aria-label="缩小" disabled>−</button>
+              <button type="button" id="fit" title="适配宽度" disabled>适配宽度</button>
+              <button type="button" id="zoom-in" aria-label="放大" disabled>+</button>
+            </div>
+          </div>
+        </div>
+        <div class="notice" id="partial" role="status" hidden></div>
+        <div class="stage-view" id="placeholder">
+          <div class="empty">
+            <div class="route-schematic" aria-hidden="true">
+              <div class="road"><span class="road-mark"><i></i></span></div>
+              <span class="guide guide-top"></span><span class="guide guide-bottom"></span>
+              <span class="scan-arrow">↓</span>
+            </div>
+            <strong>等待生成长图</strong>
+            <p>导入录制后，可在这里查看道路全图和裂缝标记。</p>
+          </div>
+        </div>
+        <div class="stage-view result" id="result" hidden>
+          <div class="image-scroll" id="image-scroll" tabindex="0" aria-label="可滚动的长图">
+            <div class="picture-bed"><div class="picture" id="picture">
+              <img id="main-image" alt="拼接后的道路长图">
+              <div id="focus-box" hidden aria-hidden="true"></div>
+            </div></div>
+          </div>
+          <aside class="overview" aria-label="长图导航">
+            <span class="overview-title">全图</span>
+            <div id="map" class="map">
+              <img id="map-image" alt="">
+              <button id="map-jump" aria-label="在长图导航中跳转" title="点击跳转，方向键滚动"></button>
+              <span id="map-viewport" aria-hidden="true"></span>
+              <div id="map-marks"></div>
+            </div>
+            <span class="readout" id="map-end"></span>
+          </aside>
+        </div>
+        <div class="editor-footer">
+          <span><i class="legend-mark" aria-hidden="true"></i> 模型候选标注</span>
+          <span id="footer-mode">透明区域表示未覆盖路面</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
